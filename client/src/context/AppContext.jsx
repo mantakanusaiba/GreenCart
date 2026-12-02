@@ -1,7 +1,10 @@
-import { createContext, use, useContext, useEffect, useState } from "react";
-import {useNavigate} from "react-router-dom";
-import { dummyProducts } from "../assets/assets";
+import { createContext, useContext, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
+import axios from "axios";
+
+axios.defaults.withCredentials = true;
+axios.defaults.baseURL = import.meta.env.VITE_BACKEND_URL;
 
 export const AppContext = createContext();
 
@@ -13,31 +16,73 @@ export const AppContextProvider = ({children})=>{
     const [isSeller,setIsSeller] = useState(false)
     const [showUserLogin,setShowUserLogin] = useState(false)
     const [products,setProducts] = useState([])
-    
-     const [cartItems,setCartItems] = useState({})
-     const [searchQuery,setSearchQuery] = useState({})
-    
+
+    const [cartItems,setCartItems] = useState({})
+    const [searchQuery,setSearchQuery] = useState({})
+
+    // check if the seller cookie is still valid
+    const fetchSeller = async ()=>{
+        try {
+            const {data} = await axios.get('/api/seller/is-auth')
+            setIsSeller(!!data.success)
+        } catch (error) {
+            setIsSeller(false)
+        }
+    }
+
+    // check if the user cookie is still valid (also restores the saved cart)
+    const fetchUser = async ()=>{
+        try {
+            const {data} = await axios.get('/api/user/is-auth')
+            if (data.success) {
+                setUser(data.user)
+                setCartItems(data.user.cartItems || {})
+            }
+        } catch (error) {
+            setUser(null)
+        }
+    }
+
     const fetchProducts = async ()=>{
-        setProducts(dummyProducts)
+        try {
+            const {data} = await axios.get('/api/product/list')
+            if (data.success) {
+                setProducts(data.products)
+            } else {
+                toast.error(data.message)
+            }
+        } catch (error) {
+            toast.error(error.response?.data?.message || error.message)
+        }
     }
 
-  
+    // save the cart on the server (only for logged-in users)
+    const syncCart = async (cartData)=>{
+        if (!user) return
+        try {
+            await axios.post('/api/cart/update', { cartItems: cartData })
+        } catch (error) {
+            toast.error(error.response?.data?.message || error.message)
+        }
+    }
+
     const addToCart=(itemId)=>{
-    let cartData= structuredClone(cartItems);
-    if(cartData[itemId]){
-        cartData[itemId] += 1;
-    } else {
-        cartData[itemId] = 1;
+        let cartData= structuredClone(cartItems);
+        if(cartData[itemId]){
+            cartData[itemId] += 1;
+        } else {
+            cartData[itemId] = 1;
+        }
+        setCartItems(cartData);
+        syncCart(cartData)
+        toast.success("Added to Cart")
     }
-    setCartItems(cartData);
-    toast.success("Added to Cart")
-}
-
 
     const updateCartItem = (itemId,quantity)=>{
         let cartData = structuredClone(cartItems);
         cartData[itemId] = quantity;
         setCartItems(cartData)
+        syncCart(cartData)
         toast.success("Cart Updated")
     }
 
@@ -51,6 +96,7 @@ export const AppContextProvider = ({children})=>{
          }
          toast.success("Removed from cart")
          setCartItems(cartData);
+         syncCart(cartData)
     }
 
     const getCartCount = ()=>{
@@ -65,7 +111,7 @@ export const AppContextProvider = ({children})=>{
        let totalAmount = 0;
        for(const items in cartItems){
         let itemInfo = products.find((product)=> product._id === items);
-        if (cartItems[items]>0){
+        if (itemInfo && cartItems[items]>0){
             totalAmount += itemInfo.offerPrice * cartItems[items]
         }
        }
@@ -73,13 +119,15 @@ export const AppContextProvider = ({children})=>{
     }
 
     useEffect(()=>{
+         fetchUser()
+         fetchSeller()
          fetchProducts()
     },[])
 
     const value = {navigate, user, setUser , setIsSeller, isSeller,
-        showUserLogin,setShowUserLogin , products, currency , addToCart
-    ,updateCartItem ,removeFromCart , cartItems , searchQuery , setSearchQuery ,
-     getCartAmount, getCartCount}
+        showUserLogin,setShowUserLogin , products, fetchProducts , currency , addToCart
+    ,updateCartItem ,removeFromCart , cartItems , setCartItems , searchQuery , setSearchQuery ,
+     getCartAmount, getCartCount, axios}
     return <AppContext.Provider value={value}>
         {children}
     </AppContext.Provider>
