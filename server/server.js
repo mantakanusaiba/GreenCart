@@ -23,7 +23,7 @@ const app = express();
 const PORT = process.env.PORT || 4000;
 const allowedOrigins = process.env.CLIENT_URL.split(",").map((s) => s.trim());
 
-app.set("trust proxy", 1);
+app.set("trust proxy", Number(process.env.TRUST_PROXY || 1));
 app.use(helmet());
 app.use(cors({ origin: allowedOrigins, credentials: true }));
 
