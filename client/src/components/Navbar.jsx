@@ -3,20 +3,30 @@ import { NavLink } from 'react-router-dom'
 import { assets } from '../assets/assets'
 import { useAppContext } from '../context/AppContext'
 import { useEffect } from 'react'
+import toast from 'react-hot-toast'
 
 
 const Navbar = () => {
 const [open, setOpen] = React.useState(false)
-const {user,setUser,setShowUserLogin,navigate , setSearchQuery , searchQuery , getCartCount} = useAppContext();
+const {user,setUser,setShowUserLogin,navigate , setSearchQuery , searchQuery , getCartCount , axios , setCartItems} = useAppContext();
 
 const logout = async ()=>{
-    setUser(null)
-    navigate('/')
+    try {
+      const { data } = await axios.get('/api/user/logout')
+      if (data.success) {
+        toast.success(data.message)
+        setUser(null)
+        setCartItems({})
+        navigate('/')
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.message || error.message)
+    }
 }
 
 useEffect(()=>{
   if(searchQuery.length>0){
-    navigate("./products")
+    navigate("/products")
   }
 },[searchQuery])
   return (
@@ -52,7 +62,7 @@ useEffect(()=>{
                     <img src={assets.profile_icon} className='w-10' alt=""/>
                     <ul className='hidden group-hover:block absolute top-10 right-0 bg-white shadow
                     border border-gray-200 py-2.5 w-30 rounded-md text-sm z-40'>
-                      <li onClick={()=>navigate("my-orders")} className='p-1.5 pl-3 hover:bg-primary/10 cursor-pointer'>My Orders</li>
+                      <li onClick={()=>navigate("/my-orders")} className='p-1.5 pl-3 hover:bg-primary/10 cursor-pointer'>My Orders</li>
                       <li onClick={logout} className='p-1.5 pl-3 hover:bg-primary/10 cursor-pointer'>Logout</li>
                     </ul>
                   </div>
@@ -80,7 +90,7 @@ useEffect(()=>{
                 <NavLink to='/' onClick={()=>setOpen(false)}>Home</NavLink>
                 <NavLink to='/products' onClick={()=>setOpen(false)}>All Product</NavLink>
                 {user &&
-                <NavLink to='/' onClick={()=>setOpen(false)}>My Orders</NavLink>
+                <NavLink to='/my-orders' onClick={()=>setOpen(false)}>My Orders</NavLink>
                 }
                   <NavLink to='/' onClick={()=>setOpen(false)}>Contact</NavLink>
 

@@ -3,10 +3,11 @@ import { assets } from "../../assets/assets";
 import { useAppContext } from "../../context/AppContext";
 import { Link } from "react-router-dom";
 import { NavLink } from "react-router-dom";
+import toast from "react-hot-toast";
 
 const SellerLayout = () => {
 
-    const {setIsSeller} = useAppContext()
+    const {setIsSeller, axios, navigate} = useAppContext()
 
     const sidebarLinks = [
         { name: "Add Product", path: "/seller", icon: assets.add_icon },
@@ -15,7 +16,16 @@ const SellerLayout = () => {
     ]; 
 
     const logout = async()=>{
-        setIsSeller(false);
+        try {
+            const { data } = await axios.get('/api/seller/logout');
+            if (data.success) {
+                toast.success(data.message);
+                setIsSeller(false);
+                navigate('/');
+            }
+        } catch (error) {
+            toast.error(error.response?.data?.message || error.message);
+        }
     }
 
     return (

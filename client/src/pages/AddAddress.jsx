@@ -1,6 +1,8 @@
 import React from 'react'
 import { assets } from '../assets/assets'
 import { useState } from 'react'
+import { useAppContext } from '../context/AppContext'
+import toast from 'react-hot-toast'
 
 const InputField = ({type , placeholder , name , handleChange, adress})=>(
    <input className='w-full px-2 py-2.5 border border-gray-500/30 rounded outline-none
@@ -14,6 +16,8 @@ const InputField = ({type , placeholder , name , handleChange, adress})=>(
 )
 
 const AddAddress = () => {
+
+    const {axios, user, navigate, setShowUserLogin} = useAppContext()
 
     const [address,setAddress] = useState({
         firstName: '',
@@ -37,6 +41,22 @@ const AddAddress = () => {
 
    const onSubmitHandler = async(e)=>{
     e.preventDefault();
+    if (!user) {
+        toast.error("Please login first");
+        setShowUserLogin(true);
+        return;
+    }
+    try {
+        const { data } = await axios.post('/api/address/add', { address });
+        if (data.success) {
+            toast.success(data.message);
+            navigate('/cart');
+        } else {
+            toast.error(data.message);
+        }
+    } catch (error) {
+        toast.error(error.response?.data?.message || error.message);
+    }
    }
 
   return (
